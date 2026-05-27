@@ -1,0 +1,125 @@
+{
+  "database_name": "LibraryDB_FinalTerm",
+  "description": "MongoDB schema for Library Management System (denormalized for NoSQL)",
+  "collections": [
+    {
+      "name": "members",
+      "description": "Store library member information",
+      "fields": {
+        "member_id": { "type": "integer", "required": true, "unique": true, "example": 201 },
+        "name": { "type": "string", "required": true, "max_length": 100, "example": "Ali Raza" },
+        "email": { "type": "string", "required": true, "format": "email", "example": "ali.raza@gmail.com" },
+        "phone": { "type": "string", "required": true, "max_length": 20, "example": "0300-1234567" },
+        "address": { "type": "string", "required": true, "max_length": 200, "example": "Gulberg, Lahore" },
+        "join_date": { "type": "string", "format": "date", "example": "2024-01-15" },
+        "membership_status": { "type": "string", "enum": ["Active", "Inactive"], "example": "Active" }
+      },
+      "sample_document": {
+        "member_id": 201,
+        "name": "Ali Raza",
+        "email": "ali.raza@gmail.com",
+        "phone": "0300-1234567",
+        "address": "Gulberg, Lahore",
+        "join_date": "2024-01-15",
+        "membership_status": "Active"
+      }
+    },
+    {
+      "name": "books",
+      "description": "Store book catalog information (denormalized - no separate author table)",
+      "fields": {
+        "book_id": { "type": "integer", "required": true, "unique": true, "example": 1 },
+        "title": { "type": "string", "required": true, "example": "Toba Tek Singh" },
+        "author": { "type": "string", "required": true, "example": "Saadat Hasan Manto" },
+        "category": { "type": "string", "example": "Urdu Adab" },
+        "isbn": { "type": "string", "example": "9789693501405" }
+      },
+      "sample_document": {
+        "book_id": 1,
+        "title": "Toba Tek Singh",
+        "author": "Saadat Hasan Manto",
+        "category": "Urdu Adab",
+        "isbn": "9789693501405"
+      }
+    },
+    {
+      "name": "book_copies",
+      "description": "Store individual physical copies of books",
+      "fields": {
+        "copy_id": { "type": "integer", "required": true, "unique": true, "example": 101 },
+        "book_id": { "type": "integer", "required": true, "reference": "books.book_id", "example": 1 },
+        "barcode": { "type": "string", "example": "LHR-URD-001" },
+        "status": { "type": "string", "enum": ["Available", "Loaned", "Lost", "Damaged"], "example": "Available" }
+      },
+      "sample_document": {
+        "copy_id": 101,
+        "book_id": 1,
+        "barcode": "LHR-URD-001",
+        "status": "Available"
+      }
+    },
+    {
+      "name": "loans",
+      "description": "Store book loan transactions (denormalized with member_name and book_title for faster queries)",
+      "fields": {
+        "loan_id": { "type": "integer", "required": true, "unique": true, "example": 401 },
+        "member_id": { "type": "integer", "required": true, "reference": "members.member_id", "example": 201 },
+        "member_name": { "type": "string", "denormalized": true, "example": "Ali Raza" },
+        "copy_id": { "type": "integer", "required": true, "reference": "book_copies.copy_id", "example": 102 },
+        "book_title": { "type": "string", "denormalized": true, "example": "Toba Tek Singh" },
+        "loan_date": { "type": "string", "format": "date", "example": "2025-05-01" },
+        "due_date": { "type": "string", "format": "date", "example": "2025-05-15" },
+        "return_date": { "type": ["string", "null"], "format": "date", "example": null }
+      },
+      "sample_document": {
+        "loan_id": 401,
+        "member_id": 201,
+        "member_name": "Ali Raza",
+        "copy_id": 102,
+        "book_title": "Toba Tek Singh",
+        "loan_date": "2025-05-01",
+        "due_date": "2025-05-15",
+        "return_date": null
+      }
+    },
+    {
+      "name": "reservations",
+      "description": "Store book reservations",
+      "fields": {
+        "reservation_id": { "type": "integer", "required": true, "unique": true, "example": 601 },
+        "book_id": { "type": "integer", "required": true, "reference": "books.book_id", "example": 3 },
+        "member_id": { "type": "integer", "required": true, "reference": "members.member_id", "example": 201 },
+        "member_name": { "type": "string", "denormalized": true, "example": "Ali Raza" },
+        "book_title": { "type": "string", "denormalized": true, "example": "Raja Gidh" },
+        "reservation_date": { "type": "string", "format": "date", "example": "2025-05-10" },
+        "status": { "type": "string", "enum": ["Pending", "Active", "Completed", "Expired"], "example": "Pending" },
+        "expiry_date": { "type": "string", "format": "date", "example": "2025-06-10" }
+      },
+      "sample_document": {
+        "reservation_id": 601,
+        "book_id": 3,
+        "member_id": 201,
+        "member_name": "Ali Raza",
+        "book_title": "Raja Gidh",
+        "reservation_date": "2025-05-10",
+        "status": "Pending",
+        "expiry_date": "2025-06-10"
+      }
+    }
+  ],
+  "denormalization_notes": {
+    "loans.member_name": "Denormalized from MEMBER table to avoid JOIN for displaying loan records",
+    "loans.book_title": "Denormalized from BOOK table to avoid $lookup aggregation",
+    "reservations.member_name": "Denormalized for faster display in reservation lists",
+    "reservations.book_title": "Denormalized to avoid joining BOOKS collection"
+  },
+  "indexes_recommended": [
+    "members.member_id (unique)",
+    "books.book_id (unique)", 
+    "book_copies.copy_id (unique)",
+    "loans.member_id",
+    "loans.copy_id",
+    "reservations.member_id",
+    "reservations.status"
+  ]
+}
